@@ -58,7 +58,7 @@
     <h1>THE REAWAKENING PROJECT</h1>
   </div>
   <canvas id="scene"></canvas>
-  <div class="version-footer">v.202612160056</div>
+  <div class="version-footer">v.202612160100</div>
 
   <script>
     const canvas = document.getElementById('scene');
@@ -142,6 +142,26 @@
 
       requestAnimationFrame(render);
     }
+
+
+    // Auto-reload when served from local WSL server and version changes
+    (function setupAutoReload() {
+      if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+      if (location.hostname === 'raw.githack.com' || location.hostname === 'htmlpreview.github.io') return;
+      const currentVer = document.querySelector('.version-footer')?.textContent?.trim();
+      if (!currentVer) return;
+      setInterval(async () => {
+        try {
+          const res = await fetch('universe_map.html?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) return;
+          const html = await res.text();
+          const m = html.match(/class="version-footer">([^<]+)</);
+          if (m && m[1].trim() !== currentVer) {
+            location.reload();
+          }
+        } catch (_) {}
+      }, 2000);
+    })();
 
     window.addEventListener('load', () => {
       render();

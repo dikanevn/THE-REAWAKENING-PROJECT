@@ -71,8 +71,8 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // 3D directions distributed evenly on a sphere (Fibonacci lattice)
-    const SPIKE_COUNT = 240;
+    // Fixed, non-rotating 3D directions distributed evenly on a sphere (Fibonacci lattice)
+    const SPIKE_COUNT = 220;
     const spikes = [];
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
@@ -87,196 +87,245 @@
         dx: x,
         dy: y,
         dz: z,
-        phase: Math.random(),           // 0..1 lifecycle of outward growth
-        speed: 0.14 + Math.random() * 0.18,
-        hue: (i * 137.508 + Math.random() * 25) % 360,
-        thickness: 0.9 + Math.random() * 1.4,
-        maxReach: 1.0 + Math.random() * 1.35
+        // Staggered popping lifecycle so spikes continuously emerge & settle into the surface
+        phase: Math.random(),
+        speed: 0.45 + Math.random() * 0.55,
+        hue: (i * 137.508 + Math.random() * 20) % 360,
+        maxProtrusion: 0.08 + Math.random() * 0.14, // short spikes popping out slightly
+        baseWidth: 2.0 + Math.random() * 2.2
       });
     }
 
-    // Expanding concentric wave shells to emphasize "infinity going outward"
-    const WAVE_COUNT = 6;
-    const waves = Array.from({ length: WAVE_COUNT }, (_, i) => ({
-      phase: i / WAVE_COUNT
-    }));
-
-    // Subtle background depth dust moving outward
-    const DUST_COUNT = 120;
-    const dust = Array.from({ length: DUST_COUNT }, () => {
-      const a = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
+    // Also add denser rim spikes exactly on the silhouette plane (z ~ 0) so growth reads clearly
+    const RIM_COUNT = 96;
+    const rimSpikes = Array.from({ length: RIM_COUNT }, (_, i) => {
+      const a = (i / RIM_COUNT) * Math.PI * 2;
       return {
-        dx: Math.sin(phi) * Math.cos(a),
-        dy: Math.sin(phi) * Math.sin(a),
-        dz: Math.cos(phi),
+        angle: a,
         phase: Math.random(),
-        speed: 0.08 + Math.random() * 0.14,
-        hue: Math.random() * 360,
-        size: 0.8 + Math.random() * 1.6
+        speed: 0.55 + Math.random() * 0.65,
+        hue: (i / RIM_COUNT) * 360,
+        maxProtrusion: 0.06 + Math.random() * 0.12,
+        baseWidth: 2.2 + Math.random() * 2.0
       };
     });
 
+    // Expanding growth rings inside the sphere (show history of layers as it grows)
+    const LAYER_COUNT = 8;
+    const innerLayers = Array.from({ length: LAYER_COUNT }, (_, i) => ({
+      offset: i / LAYER_COUNT,
+      hue: (i * 45) % 360
+    }));
+
+    // Subtle static starfield
+    const stars = Array.from({ length: 90 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.6 + Math.random() * 1.1,
+      a: 0.15 + Math.random() * 0.45
+    }));
+
     let time = 0;
-
-    function rotateY(x, y, z, angle) {
-      const c = Math.cos(angle);
-      const s = Math.sin(angle);
-      return { x: x * c - z * s, y, z: x * s + z * c };
-    }
-
-    function rotateX(x, y, z, angle) {
-      const c = Math.cos(angle);
-      const s = Math.sin(angle);
-      return { x, y: y * c - z * s, z: y * s + z * c };
-    }
+    // Monotonic visual growth factor (real radius grows continuously, gently bounded by smooth scale)
+    let growthAccumulator = 0;
 
     function render() {
       time += 0.016;
+      growthAccumulator += 0.0085;
 
-      // Deep cosmos trail fade for smooth motion
-      ctx.fillStyle = 'rgba(3, 4, 10, 0.28)';
+      // Clean dark background (no smeary trails so the sphere stays solid & crisp)
+      ctx.fillStyle = '#03040a';
       ctx.fillRect(0, 0, width, height);
 
-      const cx = width / 2;
-      const cy = height / 2 + 10;
-      const baseScale = Math.min(width, height) * 0.21;
-      const coreRadius = baseScale * (0.44 + Math.sin(time * 1.6) * 0.025);
-
-      const rotYAngle = time * 0.22;
-      const rotXAngle = Math.sin(time * 0.17) * 0.35;
-
-      // Ambient outer nebula glow
-      const bgGlow = ctx.createRadialGradient(cx, cy, coreRadius * 0.2, cx, cy, Math.max(width, height) * 0.68);
-      const globalHue = (time * 18) % 360;
-      bgGlow.addColorStop(0, `hsla(${globalHue}, 85%, 60%, 0.18)`);
-      bgGlow.addColorStop(0.4, `hsla(${(globalHue + 70) % 360}, 80%, 45%, 0.06)`);
-      bgGlow.addColorStop(1, 'rgba(3, 4, 10, 0)');
-      ctx.fillStyle = bgGlow;
-      ctx.fillRect(0, 0, width, height);
-
-      // Outward expanding infinity waves
-      waves.forEach(w => {
-        w.phase = (w.phase + 0.0032) % 1;
-        const r = coreRadius * 0.8 + Math.pow(w.phase, 1.35) * Math.max(width, height) * 0.62;
-        const alpha = (1 - w.phase) * 0.16;
-        const hue = (globalHue + w.phase * 140) % 360;
+      // Subtle starfield
+      for (let i = 0; i < stars.length; i++) {
+        const st = stars[i];
+        ctx.fillStyle = `rgba(226, 232, 240, ${st.a})`;
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.strokeStyle = `hsla(${hue}, 90%, 68%, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      });
-
-      // Outward flying sparks / infinity dust
-      dust.forEach(p => {
-        p.phase = (p.phase + p.speed * 0.016) % 1;
-        let v = rotateY(p.dx, p.dy, p.dz, rotYAngle);
-        v = rotateX(v.x, v.y, v.z, rotXAngle);
-
-        const dist = coreRadius * 0.9 + Math.pow(p.phase, 1.7) * Math.max(width, height) * 0.72;
-        const persp = 1 / (1 - v.z * 0.32);
-        const sx = cx + v.x * dist * persp;
-        const sy = cy + v.y * dist * persp;
-
-        const alpha = Math.sin(p.phase * Math.PI) * (0.45 + (v.z + 1) * 0.25);
-        const hue = (p.hue + time * 24) % 360;
-        ctx.fillStyle = `hsla(${hue}, 95%, 72%, ${Math.max(0, alpha).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, p.size * persp, 0, Math.PI * 2);
+        ctx.arc(st.x * width, st.y * height, st.r, 0, Math.PI * 2);
         ctx.fill();
-      });
-
-      // Project & depth-sort all spikes
-      const projected = spikes.map(sp => {
-        sp.phase = (sp.phase + sp.speed * 0.016) % 1;
-        let v = rotateY(sp.dx, sp.dy, sp.dz, rotYAngle);
-        v = rotateX(v.x, v.y, v.z, rotXAngle);
-
-        // Smooth outward acceleration into infinity, then seamless respawn at surface
-        const easeOut = Math.pow(sp.phase, 1.45);
-        const startDist = coreRadius * (0.72 + sp.phase * 0.95);
-        const tipDist = coreRadius + easeOut * baseScale * 2.4 * sp.maxReach;
-
-        const persp = 1 / (1 - v.z * 0.34);
-        const x1 = cx + v.x * startDist * persp;
-        const y1 = cy + v.y * startDist * persp;
-        const x2 = cx + v.x * tipDist * persp;
-        const y2 = cy + v.y * tipDist * persp;
-
-        // Fade in near surface, bright in mid-flight, fade out into infinity
-        const lifeAlpha = Math.sin(sp.phase * Math.PI);
-        const depthAlpha = 0.38 + ((v.z + 1) / 2) * 0.62;
-        const alpha = Math.max(0, Math.min(1, lifeAlpha * depthAlpha * 1.15));
-
-        return {
-          x1, y1, x2, y2,
-          z: v.z,
-          persp,
-          alpha,
-          hue: (sp.hue + time * 28) % 360,
-          thickness: sp.thickness
-        };
-      });
-
-      projected.sort((a, b) => a.z - b.z);
-
-      // Draw back-half spikes (behind sphere core)
-      for (let i = 0; i < projected.length; i++) {
-        const s = projected[i];
-        if (s.z >= 0) break;
-        drawSpike(s);
       }
 
-      // Draw luminous central sphere
-      const sphereGrad = ctx.createRadialGradient(
-        cx - coreRadius * 0.25,
-        cy - coreRadius * 0.25,
+      const cx = width / 2;
+      const cy = height / 2 + 12;
+      const minDim = Math.min(width, height);
+
+      // Smooth continuous expansion: grows noticeably outward and approaches screen edge gracefully
+      // using a slow logarithmic-like expansion so it always feels like it's growing outward
+      const baseStart = minDim * 0.21;
+      const growthSpan = minDim * 0.15;
+      const continuousGrow = 1 - Math.exp(-growthAccumulator * 0.22);
+      // Tiny rhythmic bump from spikes pushing the shell outward
+      const microPulse = Math.sin(time * 2.2) * (minDim * 0.003);
+      const coreRadius = baseStart + continuousGrow * growthSpan + microPulse;
+
+      // Soft ambient halo hugging the sphere
+      const halo = ctx.createRadialGradient(cx, cy, coreRadius * 0.85, cx, cy, coreRadius * 1.65);
+      const globalHue = (time * 16) % 360;
+      halo.addColorStop(0, `hsla(${(globalHue + 260) % 360}, 85%, 62%, 0.26)`);
+      halo.addColorStop(0.5, `hsla(${(globalHue + 180) % 360}, 80%, 50%, 0.08)`);
+      halo.addColorStop(1, 'rgba(3, 4, 10, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, coreRadius * 1.65, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 1. Short rim spikes behind the silhouette edge (so the whole edge bristles slightly & grows)
+      for (let i = 0; i < rimSpikes.length; i++) {
+        const sp = rimSpikes[i];
+        sp.phase += sp.speed * 0.016;
+        if (sp.phase >= 1) {
+          sp.phase -= 1;
+          sp.maxProtrusion = 0.06 + Math.random() * 0.13;
+        }
+        // Fast pop out, smooth settle back into the expanding surface
+        const pop = Math.pow(Math.sin(sp.phase * Math.PI), 0.75);
+        const reach = coreRadius * sp.maxProtrusion * pop;
+        if (reach < 1.5) continue;
+
+        const cosA = Math.cos(sp.angle);
+        const sinA = Math.sin(sp.angle);
+        const nx = -sinA;
+        const ny = cosA;
+
+        const baseX = cx + cosA * (coreRadius * 0.94);
+        const baseY = cy + sinA * (coreRadius * 0.94);
+        const tipX = cx + cosA * (coreRadius + reach);
+        const tipY = cy + sinA * (coreRadius + reach);
+
+        const halfW = sp.baseWidth * (0.7 + pop * 0.5);
+        const hue = (sp.hue + time * 18) % 360;
+
+        const grad = ctx.createLinearGradient(baseX, baseY, tipX, tipY);
+        grad.addColorStop(0, `hsla(${hue}, 90%, 52%, 0.92)`);
+        grad.addColorStop(0.65, `hsla(${(hue + 24) % 360}, 95%, 65%, 0.95)`);
+        grad.addColorStop(1, `hsla(${(hue + 45) % 360}, 100%, 82%, 1)`);
+
+        ctx.beginPath();
+        ctx.moveTo(baseX + nx * halfW, baseY + ny * halfW);
+        ctx.lineTo(tipX, tipY);
+        ctx.lineTo(baseX - nx * halfW, baseY - ny * halfW);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      // 2. Solid, cohesive, multicolored 3D sphere body (NO rotation)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, coreRadius, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Base rich gradient filling the solid sphere
+      const bodyGrad = ctx.createRadialGradient(
+        cx - coreRadius * 0.28,
+        cy - coreRadius * 0.28,
         coreRadius * 0.08,
         cx,
         cy,
-        coreRadius * 1.15
+        coreRadius * 1.05
       );
-      sphereGrad.addColorStop(0, '#ffffff');
-      sphereGrad.addColorStop(0.28, `hsla(${(globalHue + 280) % 360}, 90%, 76%, 0.95)`);
-      sphereGrad.addColorStop(0.68, `hsla(${(globalHue + 200) % 360}, 85%, 52%, 0.78)`);
-      sphereGrad.addColorStop(1, `hsla(${globalHue}, 90%, 45%, 0.0)`);
+      bodyGrad.addColorStop(0, `hsla(${(globalHue + 300) % 360}, 90%, 82%, 1)`);
+      bodyGrad.addColorStop(0.28, `hsla(${(globalHue + 250) % 360}, 85%, 60%, 1)`);
+      bodyGrad.addColorStop(0.62, `hsla(${(globalHue + 190) % 360}, 82%, 40%, 1)`);
+      bodyGrad.addColorStop(1, `hsla(${(globalHue + 120) % 360}, 85%, 22%, 1)`);
+      ctx.fillStyle = bodyGrad;
+      ctx.fillRect(cx - coreRadius, cy - coreRadius, coreRadius * 2, coreRadius * 2);
 
-      ctx.fillStyle = sphereGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, coreRadius * 1.15, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Draw front-half spikes (sprouting toward viewer & outward)
-      for (let i = 0; i < projected.length; i++) {
-        const s = projected[i];
-        if (s.z < 0) continue;
-        drawSpike(s);
+      // Subtle internal colorful growth shells radiating outward from center (shows continuous outward growth)
+      for (let i = 0; i < innerLayers.length; i++) {
+        const layer = innerLayers[i];
+        const p = (layer.offset + time * 0.11) % 1;
+        const r = coreRadius * (0.06 + Math.pow(p, 0.92) * 0.96);
+        const alpha = Math.sin(p * Math.PI) * 0.28;
+        const hue = (layer.hue + globalHue * 1.2) % 360;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = `hsla(${hue}, 95%, 74%, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.6 + p * 1.8;
+        ctx.stroke();
       }
 
-      requestAnimationFrame(render);
-    }
+      // Soft multicolor plasma patches inside the sphere for richness
+      const patches = [
+        { ox: -0.35, oy: 0.28, h: 35, r: 0.55 },
+        { ox: 0.38, oy: -0.22, h: 165, r: 0.5 },
+        { ox: 0.12, oy: 0.42, h: 285, r: 0.48 },
+        { ox: -0.22, oy: -0.36, h: 205, r: 0.45 }
+      ];
+      for (let i = 0; i < patches.length; i++) {
+        const pt = patches[i];
+        const px = cx + pt.ox * coreRadius;
+        const py = cy + pt.oy * coreRadius;
+        const pr = pt.r * coreRadius;
+        const pg = ctx.createRadialGradient(px, py, 0, px, py, pr);
+        const hue = (pt.h + time * 14) % 360;
+        pg.addColorStop(0, `hsla(${hue}, 95%, 64%, 0.32)`);
+        pg.addColorStop(1, `hsla(${hue}, 95%, 64%, 0)`);
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-    function drawSpike(s) {
-      if (s.alpha <= 0.02) return;
-      const grad = ctx.createLinearGradient(s.x1, s.y1, s.x2, s.y2);
-      grad.addColorStop(0, `hsla(${s.hue}, 95%, 65%, ${(s.alpha * 0.15).toFixed(3)})`);
-      grad.addColorStop(0.55, `hsla(${(s.hue + 25) % 360}, 95%, 68%, ${(s.alpha * 0.85).toFixed(3)})`);
-      grad.addColorStop(1, `hsla(${(s.hue + 50) % 360}, 100%, 82%, ${s.alpha.toFixed(3)})`);
+      // Front-facing short surface spikes (inside the clipped sphere, giving tactile 3D texture)
+      for (let i = 0; i < spikes.length; i++) {
+        const sp = spikes[i];
+        sp.phase += sp.speed * 0.016;
+        if (sp.phase >= 1) {
+          sp.phase -= 1;
+          sp.maxProtrusion = 0.07 + Math.random() * 0.13;
+        }
+        if (sp.dz <= 0.05) continue;
 
+        const pop = Math.pow(Math.sin(sp.phase * Math.PI), 0.75);
+        const sx = cx + sp.dx * coreRadius;
+        const sy = cy + sp.dy * coreRadius;
+        const tipScale = 1 + sp.maxProtrusion * pop * 0.6;
+        const tx = cx + sp.dx * coreRadius * tipScale;
+        const ty = cy + sp.dy * coreRadius * tipScale;
+
+        const hue = (sp.hue + time * 20) % 360;
+        const alpha = (0.32 + sp.dz * 0.62) * (0.35 + pop * 0.65);
+
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(tx, ty);
+        ctx.strokeStyle = `hsla(${hue}, 95%, 74%, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = (1.6 + pop * 1.4) * (0.7 + sp.dz * 0.4);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        ctx.fillStyle = `hsla(${(hue + 40) % 360}, 100%, 88%, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 1.4 + pop * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+
+      // 3. Crisp glowing multicolor rim around the solid sphere
+      const rimGrad = ctx.createLinearGradient(cx - coreRadius, cy - coreRadius, cx + coreRadius, cy + coreRadius);
+      rimGrad.addColorStop(0, `hsla(${(globalHue + 280) % 360}, 100%, 80%, 0.75)`);
+      rimGrad.addColorStop(0.5, `hsla(${(globalHue + 160) % 360}, 95%, 72%, 0.6)`);
+      rimGrad.addColorStop(1, `hsla(${(globalHue + 40) % 360}, 100%, 76%, 0.75)`);
       ctx.beginPath();
-      ctx.moveTo(s.x1, s.y1);
-      ctx.lineTo(s.x2, s.y2);
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = s.thickness * s.persp;
-      ctx.lineCap = 'round';
+      ctx.arc(cx, cy, coreRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = rimGrad;
+      ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Glowing tip of the needle
-      ctx.fillStyle = `hsla(${(s.hue + 50) % 360}, 100%, 86%, ${(s.alpha * 0.95).toFixed(3)})`;
+      // 4. Outer gentle ripple leaving the sphere boundary (reinforces outward infinity)
+      const ripplePhase = (time * 0.22) % 1;
+      const rippleR = coreRadius + ripplePhase * (minDim * 0.14);
+      const rippleAlpha = (1 - ripplePhase) * 0.22;
       ctx.beginPath();
-      ctx.arc(s.x2, s.y2, s.thickness * 1.15 * s.persp, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(cx, cy, rippleR, 0, Math.PI * 2);
+      ctx.strokeStyle = `hsla(${(globalHue + 260) % 360}, 95%, 76%, ${rippleAlpha.toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      requestAnimationFrame(render);
     }
 
     window.addEventListener('load', () => {

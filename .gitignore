@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+.start_live.log
+.start_live.pid

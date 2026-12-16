@@ -3,11 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>THE-REAWAKENING-PROJECT — Интерактивная карта Вселенной</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <title>THE REAWAKENING PROJECT</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -16,1183 +15,272 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #05060c;
-      color: #e2e8f0;
+      background: #03040a;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      -webkit-tap-highlight-color: transparent;
     }
-    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
-    #map-canvas {
+    canvas {
       display: block;
       width: 100%;
       height: 100%;
-      cursor: grab;
-      touch-action: none;
     }
-    #map-canvas:active { cursor: grabbing; }
-    .glass {
-      background: rgba(10, 12, 24, 0.84);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.16);
+    .title-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 24px 20px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 10;
     }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .chip-btn {
-      transition: all 0.18s ease;
-      white-space: nowrap;
-    }
-    .chip-btn.active {
-      box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
-    }
-    .inspector-scroll::-webkit-scrollbar { width: 5px; }
-    .inspector-scroll::-webkit-scrollbar-track { background: transparent; }
-    .inspector-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
-    input[type="range"] {
-      accent-color: #a855f7;
+    .title-overlay h1 {
+      margin: 0;
+      font-size: clamp(14px, 3.2vw, 22px);
+      font-weight: 600;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(241, 245, 249, 0.92);
+      text-align: center;
+      text-shadow: 0 0 24px rgba(168, 85, 247, 0.45);
     }
   </style>
 </head>
-<body class="relative select-none">
-
-  <!-- Interactive Universe Canvas -->
-  <canvas id="map-canvas"></canvas>
-
-  <!-- Top Navigation & Filter Bar -->
-  <header class="fixed top-3 left-3 right-3 z-20 flex flex-col gap-2 pointer-events-none">
-    <div class="flex items-center justify-between gap-2">
-      <!-- Brand / Title -->
-      <div class="glass pointer-events-auto rounded-2xl px-3.5 py-2 flex items-center gap-2.5 shadow-xl max-w-full">
-        <span class="w-2.5 h-2.5 rounded-full bg-purple-400 shadow-[0_0_10px_#a855f7] shrink-0"></span>
-        <div class="min-w-0">
-          <h1 class="text-xs sm:text-sm font-semibold tracking-wide text-slate-100 truncate">THE-REAWAKENING-PROJECT</h1>
-          <p class="text-[10px] text-slate-400 truncate hidden sm:block">Карта Вселенной · 66666 + Знаки · 3 слоя</p>
-        </div>
-      </div>
-
-      <!-- Search + Auditor Toggle -->
-      <div class="flex items-center gap-2 pointer-events-auto">
-        <div class="glass rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 w-36 sm:w-52">
-          <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
-          </svg>
-          <input id="search-input" type="text" placeholder="Поиск узла..." class="bg-transparent text-xs text-slate-100 placeholder-slate-500 outline-none w-full" />
-          <button id="clear-search" class="hidden text-slate-400 hover:text-slate-200 text-xs px-0.5" title="Очистить">×</button>
-        </div>
-        <button id="auditor-btn" class="glass chip-btn rounded-xl px-3 py-1.5 text-xs font-medium text-rose-300 border-rose-500/30 hover:bg-rose-500/15 flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-          <span class="hidden sm:inline">Аудитор</span>
-          <span class="font-mono-code text-[11px] bg-rose-500/20 px-1.5 py-0.2 rounded-md">4</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Layer Filter Chips -->
-    <div id="filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-0.5">
-      <button data-layer="all" class="chip-btn active glass rounded-full px-3 py-1 text-xs font-medium text-white bg-purple-500/25 border-purple-400/50">Все узлы</button>
-      <button data-layer="axiom" class="chip-btn glass rounded-full px-3 py-1 text-xs font-medium text-slate-200 hover:bg-white/10">Ядро: Аксиомы</button>
-      <button data-layer="U1" class="chip-btn glass rounded-full px-3 py-1 text-xs font-medium text-sky-300 hover:bg-sky-500/15">У1-Классика</button>
-      <button data-layer="U2" class="chip-btn glass rounded-full px-3 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/15">У2-Квант</button>
-      <button data-layer="U3" class="chip-btn glass rounded-full px-3 py-1 text-xs font-medium text-purple-300 hover:bg-purple-500/15">У3-За-пределами-4D</button>
-      <button data-layer="lore" class="chip-btn glass rounded-full px-3 py-1 text-xs font-medium text-amber-300 hover:bg-amber-500/15">Лор и Знаки</button>
-    </div>
-  </header>
-
-  <!-- Bottom Left Controls: Zoom + Quantum Probability Shift -->
-  <div class="fixed bottom-3 left-3 z-20 flex flex-col gap-2 pointer-events-auto max-w-[calc(100vw-24px)]">
-    <!-- Probability Shift Micro-Simulator -->
-    <div class="glass rounded-2xl px-3.5 py-2.5 w-64 sm:w-72 shadow-xl">
-      <div class="flex items-center justify-between text-[11px] mb-1">
-        <span class="text-slate-300 font-medium">Сдвиг рандома (нити)</span>
-        <span id="prob-readout" class="font-mono-code text-purple-300">49.9982 / 50.0018</span>
-      </div>
-      <input id="prob-slider" type="range" min="0" max="100" value="18" class="w-full h-1.5 rounded-lg cursor-pointer" />
-      <div class="flex justify-between text-[10px] text-slate-500 mt-1">
-        <span>Равновесие</span>
-        <span id="prob-mode-label" class="text-purple-400/90">Микросдвиг жёлоба</span>
-        <span>Прорыв У3</span>
-      </div>
-    </div>
-
-    <!-- Zoom Controls -->
-    <div class="flex items-center gap-1.5">
-      <div class="glass rounded-xl p-1 flex items-center gap-1 shadow-lg">
-        <button id="zoom-out" class="w-8 h-8 rounded-lg hover:bg-white/10 text-slate-200 font-semibold text-base flex items-center justify-center" title="Отдалить">−</button>
-        <span id="zoom-label" class="font-mono-code text-[11px] text-slate-300 px-1.5 min-w-[48px] text-center">100%</span>
-        <button id="zoom-in" class="w-8 h-8 rounded-lg hover:bg-white/10 text-slate-200 font-semibold text-base flex items-center justify-center" title="Приблизить">+</button>
-        <button id="zoom-reset" class="px-2.5 h-8 rounded-lg hover:bg-white/10 text-[11px] text-slate-300 font-medium" title="Сбросить вид">Центр</button>
-      </div>
-      <button id="toggle-orbit" class="glass rounded-xl px-2.5 h-10 text-[11px] text-slate-300 hover:bg-white/10 font-medium" title="Вкл/выкл вращение">Пауза</button>
-    </div>
+<body>
+  <div class="title-overlay">
+    <h1>THE REAWAKENING PROJECT</h1>
   </div>
-
-  <!-- Right / Bottom Inspector Drawer -->
-  <aside id="inspector" class="fixed z-30 glass shadow-2xl transition-transform duration-300 ease-out
-    bottom-0 left-0 right-0 max-h-[68vh] rounded-t-3xl translate-y-full
-    sm:top-24 sm:bottom-4 sm:right-4 sm:left-auto sm:w-96 sm:max-h-none sm:rounded-2xl sm:translate-y-0 sm:translate-x-[120%]
-    flex flex-col overflow-hidden">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/40 shrink-0">
-      <div class="flex items-center gap-2 min-w-0">
-        <span id="insp-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
-        <span id="insp-layer-badge" class="font-mono-code text-[11px] px-2 py-0.5 rounded-md bg-white/10 text-slate-200 truncate">У1-Классика</span>
-        <span id="insp-status-badge" class="font-mono-code text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">черновик</span>
-      </div>
-      <button id="close-inspector" class="w-7 h-7 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center text-lg leading-none" title="Закрыть">×</button>
-    </div>
-    <div id="insp-body" class="p-4 overflow-y-auto inspector-scroll space-y-3.5 text-sm leading-relaxed">
-      <!-- Populated dynamically -->
-    </div>
-  </aside>
-
-  <!-- Auditor Contradictions Panel -->
-  <aside id="auditor-panel" class="fixed z-30 glass shadow-2xl transition-transform duration-300 ease-out
-    bottom-0 left-0 right-0 max-h-[68vh] rounded-t-3xl translate-y-full
-    sm:top-24 sm:bottom-4 sm:right-4 sm:left-auto sm:w-96 sm:max-h-none sm:rounded-2xl sm:translate-y-0 sm:translate-x-[120%]
-    flex flex-col overflow-hidden border-rose-500/30">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-rose-500/25 shrink-0">
-      <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-        <h2 class="text-sm font-semibold text-rose-200">Аудитор логики (05_противоречия.md)</h2>
-      </div>
-      <button id="close-auditor" class="w-7 h-7 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center text-lg leading-none">×</button>
-    </div>
-    <div id="auditor-body" class="p-4 overflow-y-auto inspector-scroll space-y-3 text-xs leading-relaxed"></div>
-  </aside>
-
-  <!-- Subtle Hint Toast on First Load -->
-  <div id="hint-toast" class="fixed bottom-4 right-4 z-10 glass rounded-xl px-3.5 py-2 text-[11px] text-slate-300 hidden sm:flex items-center gap-2 pointer-events-none opacity-90">
-    <span>Кликни по любому узлу, чтобы открыть цитаты и связи · Колесо — зум</span>
-  </div>
+  <canvas id="universe"></canvas>
 
   <script>
-    // =========================================================================
-    // GROUNDED UNIVERSE DATA (from 66666, ПЛАН_СБОРКИ_МИРА.md, ЗНАКИ.md, ИДЕИ.md)
-    // =========================================================================
-    const LAYER_META = {
-      axiom: { name: '01_аксиомы', label: 'Ядро: Аксиома', color: '#f8fafc', glow: 'rgba(248,250,252,0.55)', orbit: 92 },
-      U1:    { name: 'У1-Классика', label: 'У1-Классика', color: '#38bdf8', glow: 'rgba(56,189,248,0.55)', orbit: 195 },
-      U2:    { name: 'У2-Квант', label: 'У2-Квант', color: '#34d399', glow: 'rgba(52,211,153,0.55)', orbit: 305 },
-      U3:    { name: 'У3-За-пределами-4D', label: 'У3-За-пределами-4D', color: '#c084fc', glow: 'rgba(192,132,252,0.65)', orbit: 418 },
-      lore:  { name: '04_лор_и_знаки', label: 'Лор и Знаки', color: '#fbbf24', glow: 'rgba(251,191,36,0.55)', orbit: 515 }
-    };
-
-    const NODES = [
-      // === ЯДРО: 01_аксиомы ===
-      {
-        id: 'ax-balance',
-        title: 'Фрактальный баланс',
-        short: 'Баланс 50/50',
-        layer: 'axiom',
-        status: 'канон',
-        angle: -Math.PI / 2,
-        source: '66666: msg712, msg703',
-        quote: '«представь вселенную как шарик который постоянно расширяется. иголочки выскакивают и выскакивают. он постоянно балансирует и в итоге иголочки уже не могут сильно выскочить.»',
-        summary: 'Вселенная работает как самобалансирующаяся система вложенных сфер без морального «добра и зла» — только физика равновесия, флуктуаций и цены прорыва.',
-        science: ['аттракторы', 'самоорганизация', 'динамическое равновесие'],
-        links: ['u3-spiky-ball', 'u2-prob-shift', 'u3-ultraviolet-loop']
-      },
-      {
-        id: 'ax-observer',
-        title: 'Наблюдатель как 4D-декодер',
-        short: '4D-сжатие',
-        layer: 'axiom',
-        status: 'канон',
-        angle: -Math.PI / 2 + (2 * Math.PI) / 5,
-        source: '66666: msg713, msg273',
-        quote: '«а что если я и есть вся эта вселенная а всё что вокруг меня происходит это сжатое в понимаемое мной 4д пространство... червяку много не надо ему и так хорошо но он тоже целая вселенная, просто сжатая»',
-        summary: 'Каждый субъект — проекция всей Вселенной с разной пропускной способностью и динамическим уровнем детализации (LOD).',
-        science: ['предиктивное кодирование', 'сжатие данных', 'голографический принцип'],
-        links: ['u1-lod', 'u1-sparse', 'u2-now-point', 'sign-001']
-      },
-      {
-        id: 'ax-trough',
-        title: 'Жёлоб и экономичная коррекция',
-        short: 'Жёлоб реальности',
-        layer: 'axiom',
-        status: 'канон',
-        angle: -Math.PI / 2 + (4 * Math.PI) / 5,
-        source: '66666: msg703, msg699',
-        quote: '«Ты всё ещё думаешь о времени как о плёнке, которую крутят вперёд. А это не плёнка. Это жёлоб. Катишься по дну — всё гладко. Начинаешь лезть на стенку — тебя сбивает обратно.»',
-        summary: 'Система не ломает законы физики грубой силой: она удерживает траектории в аттракторе через микросдвиги квантового рандома и дешёвые локальные ресурсы.',
-        science: ['аттракторы', 'принцип наименьшего действия', 'теория хаоса'],
-        links: ['u2-prob-shift', 'u3-quarantine', 'lore-glitch']
-      },
-      {
-        id: 'ax-quarantine',
-        title: 'Локальный карантин',
-        short: 'Карантин веток',
-        layer: 'axiom',
-        status: 'канон',
-        angle: -Math.PI / 2 + (6 * Math.PI) / 5,
-        source: '66666: msg698–700, msg213',
-        quote: '«— Чё-то затекло, — говорит он уже обычным голосом. Потрёт шею, как будто это его душили. — Чай будешь?»',
-        summary: 'Сбои, ветвления и аномалии изолируются внутри субъективной ветки наблюдателя, чтобы не обрушить общую консенсусную причинность.',
-        science: ['космическая цензура', 'консенсусная реальность'],
-        links: ['u3-quarantine', 'lore-glitch', 'lore-ultraviolet']
-      },
-      {
-        id: 'ax-nested',
-        title: 'Межуровневая связь и воскрешение',
-        short: 'Вложенные миры',
-        layer: 'axiom',
-        status: 'канон',
-        angle: -Math.PI / 2 + (8 * Math.PI) / 5,
-        source: '66666: msg641, msg642, msg716',
-        quote: '«один раз я прочитал мысль про то что каждая новая вселенная должна вместить в себя все предыдущие... наша задача после воскрешения нашей земли найти такие умершие миры и по остаткам воскресить и их.»',
-        summary: 'Вложенные миры могут быть внутри больше, чем снаружи; энергия и информация перетекают между уровнями, а выжившие цивилизации восстанавливают погибшие миры.',
-        science: ['фрактальная вложенность', 'обратные задачи', 'теория информации'],
-        links: ['u1-evm', 'u2-archaeology', 'u3-war-future']
-      },
-
-      // === У1-КЛАССИКА ===
-      {
-        id: 'u1-sparse',
-        title: 'Sparse Storage & Lazy Evaluation',
-        short: 'Ленивая память',
-        layer: 'U1',
-        status: 'канон',
-        angle: 0.15,
-        source: '66666: msg642, msg645',
-        quote: '«наша реальность работает в точности как разреженная память (sparse storage) и «ленивые вычисления» (lazy evaluation).»',
-        summary: 'Движок мира не хранит и не рендерит лишние атомы, пока они не влияют на наблюдателя — то же правило, что в геймдеве и разреженном хранилище EVM.',
-        science: ['разреженные структуры данных', 'отложенные вычисления'],
-        links: ['ax-observer', 'u1-evm', 'u1-lod']
-      },
-      {
-        id: 'u1-lod',
-        title: 'Динамический LOD наблюдателя',
-        short: 'Динамический LOD',
-        layer: 'U1',
-        status: 'черновик',
-        angle: 1.15,
-        source: '66666: msg713, msg645',
-        quote: '«и чем больше ты тем больше ты и есть отображение этого шарика - червяку много не надо ему и так хорошо но он тоже целая вселенная, просто сжатая»',
-        summary: 'Пропускная способность субъекта задаёт разрешение его локальной 4D-проекции: от простейших организмов до цивилизации с телескопами.',
-        science: ['уровни детализации (LOD)', 'нейробиология восприятия'],
-        links: ['ax-observer', 'u1-sparse', 'u1-qr-room']
-      },
-      {
-        id: 'u1-evm',
-        title: 'Вложенные EVM-вселенные',
-        short: 'EVM 2^160×2^256',
-        layer: 'U1',
-        status: 'канон',
-        angle: 2.2,
-        source: '66666: msg642 · infinity-verse',
-        quote: '«в нашей странной логике вложенные вселенные могут быть внутри больше чем снаружи... память нашего смартконтракта вырастает в 2^160 раз»',
-        summary: 'Рекурсивная адресация смарт-контрактов (Уровень 0 → 1 → 2 → ∞) создаёт потенциальное пространство, превосходящее число частиц Вселенной на 47 порядков.',
-        science: ['адресные пространства', 'криптография', 'децентрализованные автоматы'],
-        links: ['ax-nested', 'u1-sparse', 'u3-beaf']
-      },
-      {
-        id: 'u1-nonogram',
-        title: '4D-Судоку и нелинейные нонограммы',
-        short: 'Нонограммы / Судоку',
-        layer: 'U1',
-        status: 'канон',
-        angle: 3.25,
-        source: '66666: msg643–646, msg684',
-        quote: '«Все 117 миллиардов когда-либо живших людей перестают быть независимыми переменными — они становятся жесткими граничными условиями друг для друга.»',
-        summary: 'Модель глобальной обратной задачи: нелинейная нонограмма с цветными развилками и откатом противоречий как миниатюрная модель реконструкции истории (Lazy Multigrid, без «страдающих черновиков»).',
-        science: ['обратные задачи', 'многосеточная декомпозиция', 'SAT-солверы'],
-        links: ['u2-archaeology', 'lore-shepherd', 'u2-now-point']
-      },
-      {
-        id: 'u1-cellular',
-        title: 'Клеточные автоматы («Всё живое»)',
-        short: 'Клеточные автоматы',
-        layer: 'U1',
-        status: 'черновик',
-        angle: 4.3,
-        source: '66666: photo_163 (16.12.2026)',
-        quote: '«ВСЁ ЖИВОЕ» (визуальная референс-схема падающего песка / клеточных автоматов Noita, где каждый пиксель живёт по локальным правилам физики)',
-        summary: 'Локальные дискретные правила порождают сложную эмерджентную физику, потоки и самоподдерживающиеся структуры без центрального контроллера.',
-        science: ['клеточные автоматы', 'эмерджентность', 'теория сложности'],
-        links: ['u1-sparse', 'ax-balance']
-      },
-      {
-        id: 'u1-qr-room',
-        title: 'Переполнение памяти и сжатие эпох',
-        short: 'Конечная память',
-        layer: 'U1',
-        status: 'канон',
-        angle: 5.3,
-        source: '66666: msg691–696',
-        quote: '«будущее вечной цивилизации - потерять счёт времени, но помнить что было начало. когда? сложно сказать. нет во вселенной способа записывать даже примерно порядки таких больших чисел.»',
-        summary: 'Конечный носитель в бесконечном времени вынужден сжимать и перезаписывать старые эпохи — «календарь Новой Эры» есть акт потери точного счётчика.',
-        science: ['предел Бекенштейна', 'сжатие с потерями', 'теория информации'],
-        links: ['lore-qr-room', 'u1-lod', 'u2-dyson']
-      },
-
-      // === У2-КВАНТ ===
-      {
-        id: 'u2-prob-shift',
-        title: 'Сдвиг вероятностей (49.9…9 / 50.0…01)',
-        short: 'Сдвиг рандома',
-        layer: 'U2',
-        status: 'канон',
-        angle: -0.35,
-        source: '66666: msg702–703',
-        quote: '«На соседнем шарике проступает шкала баланса: 50 / 50. Сигнал касается поверхности — цифры микроскопически перевешивают: 49.9...9 / 50.00...01. Половина шарика ослепительно вспыхивает»',
-        summary: 'Механизм экономичной коррекции: внешние нити слегка смещают вероятности квантовых исходов, направляя каскад макрособытий без нарушения законов сохранения.',
-        science: ['квантовая вероятность', 'декогеренция', 'эффект бабочки'],
-        links: ['ax-trough', 'ax-balance', 'u3-threads', 'u2-qutrit']
-      },
-      {
-        id: 'u2-archaeology',
-        title: 'Квантовая археология и Мозг-Матрешка',
-        short: 'Квантовая археология',
-        layer: 'U2',
-        status: 'канон',
-        angle: 0.7,
-        source: '66666: msg523, msg643–646, msg670',
-        quote: '«Вся информационная история человечества на уровне работы синапсов всех 117 миллиардов человек весит около 10^35 бит. Один «Мозг-Матрешка»... способен выполнить до 10^67 операций»',
-        summary: 'Оптовое восстановление прошлого через квантовый отжиг, обратную трассировку (Raytracing) и бесшовный перехват личности за 5 минут до смерти.',
-        science: ['предел Ллойда', 'квантовый отжиг', 'квантовая археология'],
-        links: ['u1-nonogram', 'ax-nested', 'lore-shepherd']
-      },
-      {
-        id: 'u2-dyson',
-        title: 'Остывающий вакуум (Дайсон + Ландауэр)',
-        short: 'Вечные вычисления',
-        layer: 'U2',
-        status: 'канон',
-        angle: 1.75,
-        source: '66666: msg528–533',
-        quote: '«сегодня я победил энтропию и наконец-то получил долгожданную вечно растущую вселенную с бесконечьно вложенными симуляциями.»',
-        summary: 'При падении температуры космоса цена бита падает (ΔE = kT ln2); замедляя такт, разум проживает бесконечное субъективное время на конечном запасе энергии (плюс обратимые вычисления Тоффоли/Фредкина).',
-        science: ['предел Ландауэра', 'модель Фримена Дайсона', 'обратимые вычисления', 'данные DESI'],
-        links: ['u1-qr-room', 'u2-retro', 'u3-ultraviolet-loop']
-      },
-      {
-        id: 'u2-retro',
-        title: 'Ретрокаузальный наблюдатель',
-        short: 'Квантовый аккорд',
-        layer: 'U2',
-        status: 'требует_проверки',
-        angle: 2.8,
-        source: '66666: msg585–588, msg701',
-        quote: '«чтобы функция в прошлом коллапсировала её обязательно должны пронаблюдать в будущем так как до этого всё находится в квантовом киселе... и все ветки ведут к вечной жизни, иначе не может быть.»',
-        summary: 'Если в будущем наступает тепловая смерть без наблюдателей, цепочка декогеренций рвётся — поэтому устойчивые ветки обязаны вести к выживанию и мини-Большим взрывам.',
-        science: ['квантовый ластик (границы применимости)', 'антропный принцип', 'вечная инфляция Линде'],
-        links: ['u2-dyson', 'u2-now-point', 'u3-ultraviolet-loop']
-      },
-      {
-        id: 'u2-now-point',
-        title: 'Двусторонняя сборка точки «Сейчас»',
-        short: 'Точка «Сейчас»',
-        layer: 'U2',
-        status: 'черновик',
-        angle: 3.85,
-        source: '66666: msg164, msg273, msg496 · Знак #001',
-        quote: '«момент - это пересечение вероятностей прошлого и будущего в одной точке... время сжато в точку сейчас и детерменируется из будущего с прошлым. рисуется момент сейчас.»',
-        summary: 'Кадр настоящего вычисляется как двусторонняя граничная задача на стыке зафиксированной памяти прошлого и аттрактора будущего.',
-        science: ['двухвекторный формализм (TSVF)', 'транзакционная интерпретация'],
-        links: ['ax-observer', 'u1-nonogram', 'sign-001', 'sign-002']
-      },
-      {
-        id: 'u2-qutrit',
-        title: 'Проблема честного кутрита',
-        short: 'Честный кутрит',
-        layer: 'U2',
-        status: 'требует_проверки',
-        angle: 4.9,
-        source: '66666: msg605',
-        quote: '«если я проматываю время в симуляции вселенной бесконечно долго то однажды мой компьютер дойдёт до того момента когда будет выпадать только 1 и 1 и никогда не выдаст честный 1/3.»',
-        summary: 'В бесконечном прогоне симуляции алгоритм отбрасывания лишнего бита теоретически может зависнуть — требует внешнего источника энтропии или смены базиса.',
-        science: ['генерация случайных чисел', 'проблема останова', 'кутриты'],
-        links: ['u2-prob-shift', 'u3-threads']
-      },
-
-      // === У3-ЗА-ПРЕДЕЛАМИ-4D ===
-      {
-        id: 'u3-ultraviolet-loop',
-        title: 'Замкнутая фрактальная петля («Ультрафиолет»)',
-        short: 'Сфера = Нейрон',
-        layer: 'U3',
-        status: 'канон',
-        angle: -0.9,
-        source: '66666: msg702–704',
-        quote: '«снаружи человеком управляют ниточки, а эти ниточки - он сам снаружи. а он сидит внутри себя.»',
-        summary: 'Сфера на границе Вселенной с лишней фиолетовой нитью оказывается квантовой единицей в мозге наблюдателя уровнем выше; а в колбе «ВАКУУМ» прорастает новый мини-Большой взрыв.',
-        science: ['фрактальная космология', 'вечная инфляция (художественное допущение)'],
-        links: ['ax-balance', 'lore-ultraviolet', 'u3-threads', 'u2-dyson']
-      },
-      {
-        id: 'u3-threads',
-        title: 'Красные, зелёные и фиолетовые нити',
-        short: 'Нити реальности',
-        layer: 'U3',
-        status: 'канон',
-        angle: 0.15,
-        source: '66666: msg703–704',
-        quote: '«Земные нити. Они держат нас в старой колее. А сверху — звёздные. Чем выше от земли, тем тоньше хватка... одна ниточка фиолетового цвета вначале.»',
-        summary: 'Трёхцветная топология влияний: красные нити (инерция 5 млрд лет земной истории), зелёные (внешние звёздные/космические связи), фиолетовая нить (точка прорыва и перезапуска).',
-        science: ['сетевая топология (художественное допущение)'],
-        links: ['u2-prob-shift', 'u3-ultraviolet-loop', 'u2-qutrit', 'lore-ultraviolet']
-      },
-      {
-        id: 'u3-quarantine',
-        title: 'Эмоции как силовое поле карантина',
-        short: 'Поле коррекции',
-        layer: 'U3',
-        status: 'канон',
-        angle: 1.25,
-        source: '66666: msg698–700, msg703',
-        quote: '«если ты начнёшь шатать коридор... система не будет читать тебе лекции. Она просто дёрнет за ближайшего человека.»',
-        summary: 'Вместо «агентов в чёрном» система использует самый дешёвый локальный ресурс — мгновенный всплеск злости или тревоги у ближайших людей/животных, а после возврата в колею сбрасывает кэш.',
-        science: ['апофения', 'когнитивные искажения (внутри лора — механика У3)'],
-        links: ['ax-trough', 'ax-quarantine', 'lore-glitch']
-      },
-      {
-        id: 'u3-spiky-ball',
-        title: 'Шарик с иголочками (Сингулярность прорыва)',
-        short: 'Цена прорыва',
-        layer: 'U3',
-        status: 'канон',
-        angle: 2.35,
-        source: '66666: msg712, msg672',
-        quote: '«снаружи шарика - новое и счастье, а в центре шарика - ад, боль и плохо. но всё работает так что чтобы выстрелить новой иголочкой наружу надо набраться сил. а силы набираются только в центре.»',
-        summary: 'Механика выхода за пределы равновесия: накопление амплитудного потенциала через сжатие в центр кризиса, чтобы выстрелить новой иголочкой наружу и потянуть за собой другие.',
-        science: ['фазовые переходы', 'потенциальные барьеры (метафора)'],
-        links: ['ax-balance', 'u3-ultraviolet-loop']
-      },
-      {
-        id: 'u3-war-future',
-        title: 'Война за будущее и спасение погибших миров',
-        short: 'Долг погибшим мирам',
-        layer: 'U3',
-        status: 'черновик',
-        angle: 3.45,
-        source: '66666: msg716, msg519',
-        quote: '«некоторые миры планеты цивилизации вынуждены умереть не пройдя великий фильтр. наша задача после воскрешения нашей земли найти такие умершие миры и по остаткам воскресить и их. ведь они умерли что бы мы жили.»',
-        summary: 'Космологическая миссия выживших веток: поиск и квантово-археологическое восстановление цивилизаций, не прошедших Великий фильтр.',
-        science: ['Великий фильтр', 'парадокс Ферми'],
-        links: ['ax-nested', 'u2-archaeology']
-      },
-      {
-        id: 'u3-beaf',
-        title: 'Гиперчисла BEAF и масштаб вложенности',
-        short: 'BEAF g64',
-        layer: 'U3',
-        status: 'черновик',
-        angle: 4.55,
-        source: '66666: msg706–708',
-        quote: '«в итоге число получилось g64 g64 [2]<g64> g64... мультивселенные мультивселенных... самораспаковываются ещё наружу со всё ускоряющейся скоростью»',
-        summary: 'Математический язык для описания каскадной вложенности мультивселенных за пределами привычных степеней.',
-        science: ['гугология', 'число Грэма', 'нотация BEAF'],
-        links: ['u1-evm', 'ax-nested']
-      },
-
-      // === ЛОР И ЗНАКИ ===
-      {
-        id: 'lore-ultraviolet',
-        title: 'Сценарий «УЛЬТРАФИОЛЕТ»',
-        short: 'Кино: Ультрафиолет',
-        layer: 'lore',
-        status: 'канон',
-        angle: -1.15,
-        source: '66666: msg703–704',
-        quote: '«В центре колбы с надписью «ВАКУУМ» загорается крошечная точка... Из крыши здания лаборатории прямо в тёмное ночное небо бьёт мощный, чистый фиолетовый луч.»',
-        summary: 'Флагманский сценарий, связывающий все 3 слоя: казино и жёлоб Профессора → карантин и супербарбер → экспедиция к Сфере → фрактальный зум-аут → победа над энтропией в лаборатории.',
-        science: ['синтез всех слоёв модели'],
-        links: ['u3-ultraviolet-loop', 'u3-threads', 'ax-quarantine']
-      },
-      {
-        id: 'lore-glitch',
-        title: 'Сценарий «СБОЙ»',
-        short: 'Кино: Сбой',
-        layer: 'lore',
-        status: 'канон',
-        angle: -0.05,
-        source: '66666: msg698–700',
-        quote: '«Блин, мы щас на кухню заходим, а вас там тридцать штук, мы за вами не успеваем... ФИНАЛ. Титр: Ничего не произошло.»',
-        summary: 'Короткометражка (20–25 мин) про то, как реальность выравнивает отклонившуюся ветку руками полицейских и родного брата, а потом тихо стирает швы.',
-        science: ['предиктивный мозг', 'конфабуляция при склейке'],
-        links: ['ax-trough', 'ax-quarantine', 'u3-quarantine']
-      },
-      {
-        id: 'lore-qr-room',
-        title: 'Притча «Комната в QR-коде»',
-        short: 'Притча: QR-комната',
-        layer: 'lore',
-        status: 'канон',
-        angle: 1.0,
-        source: '66666: msg693–696',
-        quote: '«сижу не в комнате а в qr коде. место заканчивается. осталось только окно и картина любимой девушки. картина неприкосновенна... я сдаюсь, рисую один пиксель на картине девушки и стираю все с окна пола и стен. новая эпоха.»',
-        summary: 'Мысленный эксперимент про бессмертного узника, который считает годы в двоичной системе, пока не кончается место на стенах, окне и портрете.',
-        science: ['информационная ёмкость', 'двоичное кодирование'],
-        links: ['u1-qr-room', 'u2-dyson']
-      },
-      {
-        id: 'lore-shepherd',
-        title: 'Эксперимент «Античный пастух»',
-        short: 'Античный пастух',
-        layer: 'lore',
-        status: 'канон',
-        angle: 2.05,
-        source: '66666: msg643–646',
-        quote: '«Не бывает «изолированных» мыслей. Каждое движение нашего сознания немедленно бьет по газовой и материальной оболочке Земли, записываясь в траектории триллионов окружающих частиц как на жесткий диск.»',
-        summary: 'Доказательство от противного: почему бездетного пастуха 2000 лет назад нельзя выдернуть из истории или заменить случайной копией, и как работает перехват за 5 минут до смерти.',
-        science: ['эффект бабочки', 'детерминированный хаос'],
-        links: ['u1-nonogram', 'u2-archaeology']
-      },
-      {
-        id: 'sign-001',
-        title: 'Знак #001 — «Стрелки уронили время»',
-        short: 'Знак #001',
-        layer: 'lore',
-        status: 'черновик',
-        angle: 3.15,
-        source: 'ЗНАКИ.md · 17.12.2026 00:03',
-        quote: '«знак прям щас - песня стая птиц - текст - стрелки на часах уронили время. наводит о мысле о вселенной в которой время сжато в точку сейчас и детерменируется из будущего с прошлым. рисуется момент сейчас.»',
-        summary: 'Песня «Стаи птиц» во время обсуждения карты мира дала метафору «уроненных стрелок» и двусторонней сборки кадра «Сейчас».',
-        science: ['апофения → творческий триггер', 'TSVF'],
-        links: ['u2-now-point', 'ax-observer', 'sign-002']
-      },
-      {
-        id: 'sign-002',
-        title: 'Знак #002 — «Сейчас новое время пошло»',
-        short: 'Знак #002',
-        layer: 'lore',
-        status: 'черновик',
-        angle: 4.2,
-        source: 'ЗНАКИ.md · 17.12.2026 00:12',
-        quote: '«Я говорю "думаешь мне пора спать? Я ж только проснулся" а она отвечает - ну ты спал в старое, а сейчас новое время пошло" 😂... а читатель пусть потом думает я это придумал или на самом деле так было.»',
-        summary: 'Бытовая фраза-эхо спустя минуты после Знака #001: готовый литературный приём размытой грани между дневником и вымыслом.',
-        science: ['апофения → литературный приём'],
-        links: ['sign-001', 'u2-now-point', 'lore-glitch']
-      }
-    ];
-
-    const CONTRADICTIONS = [
-      {
-        id: 'c-1',
-        title: 'Пластичное прошлое vs Жёсткое 4D-судоку',
-        nodes: ['u2-now-point', 'u1-nonogram'],
-        problem: 'В msg273 прошлое «перекладывается из Сейчас» за пределами памяти, но в msg644 (античный пастух) любая подмена мысли рушит всю матрицу истории.',
-        fix: 'Починка: прошлое пластично только до фиксации перекрёстных граничных условий — чем плотнее наблюдения, тем жёстче кристаллизуется сетка (динамическая фиксация).'
-      },
-      {
-        id: 'c-2',
-        title: 'Конечная память в вечности vs Полное вмещение миров',
-        nodes: ['u1-qr-room', 'ax-nested'],
-        problem: 'В «Комнате в QR-коде» (msg693) конечный носитель неизбежно стирает старые эпохи, а в msg641 каждая новая вселенная обязана вместить все предыдущие.',
-        fix: 'Починка: сжатие с потерями через фрактальный LOD — прошлые миры хранятся не побитно, а как генеративные правила (сиды), разворачиваемые при зуме.'
-      },
-      {
-        id: 'c-3',
-        title: 'Нейтральный баланс (без добра/зла) vs Миссия спасения',
-        nodes: ['ax-balance', 'u3-war-future'],
-        problem: 'Если система просто выравнивает флуктуации 50/50 без морали, откуда берётся этический вектор на поиск и воскрешение погибших миров?',
-        fix: 'Починка: выживают только ветки, выработавшие «иммунитет к энтропии» — этика усложнения и спасения есть не мораль, а критерий отбора вечных веток.'
-      },
-      {
-        id: 'c-4',
-        title: 'Зависание честного кутрита vs Идеальный рандом',
-        nodes: ['u2-qutrit', 'u2-prob-shift'],
-        problem: 'В бесконечном прогоне симуляции (msg605) алгоритм отбрасывания запрещённого состояния теоретически может зависнуть в бесконечном цикле.',
-        fix: 'Починка: ограничение глубины локального перебора внешним шумом с уровня выше — через межуровневые нити слоя У3-За-пределами-4D.'
-      }
-    ];
-
-    // =========================================================================
-    // CANVAS STATE & ENGINE
-    // =========================================================================
-    const canvas = document.getElementById('map-canvas');
+    const canvas = document.getElementById('universe');
     const ctx = canvas.getContext('2d');
 
-    const state = {
-      width: window.innerWidth,
-      height: window.innerHeight,
-      dpr: Math.min(window.devicePixelRatio || 1, 2),
-      camX: 0,
-      camY: 0,
-      zoom: window.innerWidth < 640 ? 0.44 : 0.66,
-      targetCamX: 0,
-      targetCamY: 0,
-      targetZoom: window.innerWidth < 640 ? 0.44 : 0.66,
-      activeLayer: 'all',
-      auditorMode: false,
-      searchQuery: '',
-      selectedId: null,
-      hoveredId: null,
-      orbitPaused: false,
-      probShift: 18, // 0..100
-      time: 0,
-      dragging: false,
-      dragStartX: 0,
-      dragStartY: 0,
-      camStartX: 0,
-      camStartY: 0,
-      pointerMoved: false
-    };
-
-    // Background stars
-    const STARS = Array.from({ length: 160 }, () => ({
-      x: (Math.random() - 0.5) * 2600,
-      y: (Math.random() - 0.5) * 2600,
-      r: Math.random() * 1.4 + 0.3,
-      a: Math.random() * 0.6 + 0.15,
-      twinkle: Math.random() * Math.PI * 2
-    }));
-
-    // Build edge list
-    const EDGES = [];
-    const edgeSet = new Set();
-    NODES.forEach(n => {
-      n.links.forEach(targetId => {
-        const key = [n.id, targetId].sort().join('--');
-        if (!edgeSet.has(key)) {
-          edgeSet.add(key);
-          const target = NODES.find(x => x.id === targetId);
-          if (target) {
-            let color = 'rgba(148,163,184,0.22)';
-            if (n.layer === 'U3' || target.layer === 'U3') color = 'rgba(192,132,252,0.30)';
-            else if (n.layer === 'U2' || target.layer === 'U2') color = 'rgba(52,211,153,0.28)';
-            else if (n.layer === 'U1' || target.layer === 'U1') color = 'rgba(56,189,248,0.26)';
-            EDGES.push({ a: n.id, b: targetId, color });
-          }
-        }
-      });
-    });
-
-    const nodeMap = new Map(NODES.map(n => [n.id, n]));
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     function resize() {
-      state.width = window.innerWidth;
-      state.height = window.innerHeight;
-      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(state.width * state.dpr);
-      canvas.height = Math.floor(state.height * state.dpr);
-      ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     window.addEventListener('resize', resize);
     resize();
 
-    function getNodePos(n) {
-      const orbitR = LAYER_META[n.layer].orbit;
-      const speedMap = { axiom: 0.018, U1: -0.011, U2: 0.008, U3: -0.006, lore: 0.0045 };
-      const drift = state.time * speedMap[n.layer] * (1 + state.probShift / 90);
-      const a = n.angle + drift;
-      // Subtle breathing with probability shift
-      const pulse = Math.sin(state.time * 1.4 + n.angle * 3) * (state.probShift * 0.06);
+    // 3D directions distributed evenly on a sphere (Fibonacci lattice)
+    const SPIKE_COUNT = 240;
+    const spikes = [];
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+    for (let i = 0; i < SPIKE_COUNT; i++) {
+      const y = 1 - (i / (SPIKE_COUNT - 1)) * 2;
+      const radiusAtY = Math.sqrt(1 - y * y);
+      const theta = goldenAngle * i;
+      const x = Math.cos(theta) * radiusAtY;
+      const z = Math.sin(theta) * radiusAtY;
+
+      spikes.push({
+        dx: x,
+        dy: y,
+        dz: z,
+        phase: Math.random(),           // 0..1 lifecycle of outward growth
+        speed: 0.14 + Math.random() * 0.18,
+        hue: (i * 137.508 + Math.random() * 25) % 360,
+        thickness: 0.9 + Math.random() * 1.4,
+        maxReach: 1.0 + Math.random() * 1.35
+      });
+    }
+
+    // Expanding concentric wave shells to emphasize "infinity going outward"
+    const WAVE_COUNT = 6;
+    const waves = Array.from({ length: WAVE_COUNT }, (_, i) => ({
+      phase: i / WAVE_COUNT
+    }));
+
+    // Subtle background depth dust moving outward
+    const DUST_COUNT = 120;
+    const dust = Array.from({ length: DUST_COUNT }, () => {
+      const a = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
       return {
-        x: Math.cos(a) * (orbitR + pulse),
-        y: Math.sin(a) * (orbitR + pulse)
+        dx: Math.sin(phi) * Math.cos(a),
+        dy: Math.sin(phi) * Math.sin(a),
+        dz: Math.cos(phi),
+        phase: Math.random(),
+        speed: 0.08 + Math.random() * 0.14,
+        hue: Math.random() * 360,
+        size: 0.8 + Math.random() * 1.6
       };
+    });
+
+    let time = 0;
+
+    function rotateY(x, y, z, angle) {
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      return { x: x * c - z * s, y, z: x * s + z * c };
     }
 
-    function worldToScreen(wx, wy) {
-      return {
-        x: (wx - state.camX) * state.zoom + state.width / 2,
-        y: (wy - state.camY) * state.zoom + state.height / 2
-      };
+    function rotateX(x, y, z, angle) {
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      return { x, y: y * c - z * s, z: y * s + z * c };
     }
 
-    function screenToWorld(sx, sy) {
-      return {
-        x: (sx - state.width / 2) / state.zoom + state.camX,
-        y: (sy - state.height / 2) / state.zoom + state.camY
-      };
-    }
+    function render() {
+      time += 0.016;
 
-    function isNodeVisible(n) {
-      const q = state.searchQuery.trim().toLowerCase();
-      if (q) {
-        const hay = (n.title + ' ' + n.short + ' ' + n.quote + ' ' + n.summary + ' ' + n.science.join(' ')).toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      if (state.auditorMode) {
-        return CONTRADICTIONS.some(c => c.nodes.includes(n.id));
-      }
-      if (state.activeLayer === 'all') return true;
-      return n.layer === state.activeLayer;
-    }
+      // Deep cosmos trail fade for smooth motion
+      ctx.fillStyle = 'rgba(3, 4, 10, 0.28)';
+      ctx.fillRect(0, 0, width, height);
 
-    // =========================================================================
-    // RENDER LOOP
-    // =========================================================================
-    function draw() {
-      if (!state.orbitPaused) {
-        state.time += 0.016;
-      }
+      const cx = width / 2;
+      const cy = height / 2 + 10;
+      const baseScale = Math.min(width, height) * 0.21;
+      const coreRadius = baseScale * (0.44 + Math.sin(time * 1.6) * 0.025);
 
-      // Smooth camera interpolation
-      state.camX += (state.targetCamX - state.camX) * 0.12;
-      state.camY += (state.targetCamY - state.camY) * 0.12;
-      state.zoom += (state.targetZoom - state.zoom) * 0.14;
-      document.getElementById('zoom-label').textContent = Math.round(state.zoom * 100) + '%';
+      const rotYAngle = time * 0.22;
+      const rotXAngle = Math.sin(time * 0.17) * 0.35;
 
-      // Clear & deep space radial gradient
-      ctx.fillStyle = '#05060c';
-      ctx.fillRect(0, 0, state.width, state.height);
+      // Ambient outer nebula glow
+      const bgGlow = ctx.createRadialGradient(cx, cy, coreRadius * 0.2, cx, cy, Math.max(width, height) * 0.68);
+      const globalHue = (time * 18) % 360;
+      bgGlow.addColorStop(0, `hsla(${globalHue}, 85%, 60%, 0.18)`);
+      bgGlow.addColorStop(0.4, `hsla(${(globalHue + 70) % 360}, 80%, 45%, 0.06)`);
+      bgGlow.addColorStop(1, 'rgba(3, 4, 10, 0)');
+      ctx.fillStyle = bgGlow;
+      ctx.fillRect(0, 0, width, height);
 
-      const centerScreen = worldToScreen(0, 0);
-      const nebRadius = Math.max(state.width, state.height) * 0.78;
-      const neb = ctx.createRadialGradient(centerScreen.x, centerScreen.y, 10, centerScreen.x, centerScreen.y, nebRadius);
-      const uvAlpha = 0.10 + (state.probShift / 100) * 0.14;
-      neb.addColorStop(0, `rgba(168, 85, 247, ${uvAlpha})`);
-      neb.addColorStop(0.42, 'rgba(15, 23, 42, 0.28)');
-      neb.addColorStop(1, 'rgba(5, 6, 12, 0)');
-      ctx.fillStyle = neb;
-      ctx.fillRect(0, 0, state.width, state.height);
-
-      // Stars
-      STARS.forEach(s => {
-        const p = worldToScreen(s.x * 0.45, s.y * 0.45);
-        if (p.x < -5 || p.x > state.width + 5 || p.y < -5 || p.y > state.height + 5) return;
-        const alpha = s.a * (0.65 + 0.35 * Math.sin(state.time * 1.5 + s.twinkle));
-        ctx.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
+      // Outward expanding infinity waves
+      waves.forEach(w => {
+        w.phase = (w.phase + 0.0032) % 1;
+        const r = coreRadius * 0.8 + Math.pow(w.phase, 1.35) * Math.max(width, height) * 0.62;
+        const alpha = (1 - w.phase) * 0.16;
+        const hue = (globalHue + w.phase * 140) % 360;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, s.r, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = `hsla(${hue}, 90%, 68%, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      // Outward flying sparks / infinity dust
+      dust.forEach(p => {
+        p.phase = (p.phase + p.speed * 0.016) % 1;
+        let v = rotateY(p.dx, p.dy, p.dz, rotYAngle);
+        v = rotateX(v.x, v.y, v.z, rotXAngle);
+
+        const dist = coreRadius * 0.9 + Math.pow(p.phase, 1.7) * Math.max(width, height) * 0.72;
+        const persp = 1 / (1 - v.z * 0.32);
+        const sx = cx + v.x * dist * persp;
+        const sy = cy + v.y * dist * persp;
+
+        const alpha = Math.sin(p.phase * Math.PI) * (0.45 + (v.z + 1) * 0.25);
+        const hue = (p.hue + time * 24) % 360;
+        ctx.fillStyle = `hsla(${hue}, 95%, 72%, ${Math.max(0, alpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, p.size * persp, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // Compute current node positions
-      const posMap = new Map();
-      NODES.forEach(n => posMap.set(n.id, getNodePos(n)));
+      // Project & depth-sort all spikes
+      const projected = spikes.map(sp => {
+        sp.phase = (sp.phase + sp.speed * 0.016) % 1;
+        let v = rotateY(sp.dx, sp.dy, sp.dz, rotYAngle);
+        v = rotateX(v.x, v.y, v.z, rotXAngle);
 
-      // Draw Concentric Orbit Rings
-      const orbitOrder = ['axiom', 'U1', 'U2', 'U3', 'lore'];
-      orbitOrder.forEach(key => {
-        const meta = LAYER_META[key];
-        const r = meta.orbit * state.zoom;
-        const isFocus = state.activeLayer === 'all' || state.activeLayer === key;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(centerScreen.x, centerScreen.y, r, 0, Math.PI * 2);
-        ctx.strokeStyle = isFocus ? meta.color + '33' : 'rgba(148,163,184,0.06)';
-        ctx.lineWidth = isFocus ? 1.2 : 0.8;
-        if (key === 'lore') ctx.setLineDash([4, 6]);
-        ctx.stroke();
-        ctx.restore();
+        // Smooth outward acceleration into infinity, then seamless respawn at surface
+        const easeOut = Math.pow(sp.phase, 1.45);
+        const startDist = coreRadius * (0.72 + sp.phase * 0.95);
+        const tipDist = coreRadius + easeOut * baseScale * 2.4 * sp.maxReach;
 
-        // Orbit label at top
-        if (state.zoom > 0.42 && isFocus) {
-          ctx.fillStyle = meta.color + '88';
-          ctx.font = '500 10px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(meta.label.toUpperCase(), centerScreen.x, centerScreen.y - r - 6);
-        }
+        const persp = 1 / (1 - v.z * 0.34);
+        const x1 = cx + v.x * startDist * persp;
+        const y1 = cy + v.y * startDist * persp;
+        const x2 = cx + v.x * tipDist * persp;
+        const y2 = cy + v.y * tipDist * persp;
+
+        // Fade in near surface, bright in mid-flight, fade out into infinity
+        const lifeAlpha = Math.sin(sp.phase * Math.PI);
+        const depthAlpha = 0.38 + ((v.z + 1) / 2) * 0.62;
+        const alpha = Math.max(0, Math.min(1, lifeAlpha * depthAlpha * 1.15));
+
+        return {
+          x1, y1, x2, y2,
+          z: v.z,
+          persp,
+          alpha,
+          hue: (sp.hue + time * 28) % 360,
+          thickness: sp.thickness
+        };
       });
 
-      // Draw Central Singularity Core ("Точка Сейчас / Шарик")
-      const coreR = (16 + Math.sin(state.time * 2.2) * 2.5 + state.probShift * 0.08) * state.zoom;
-      const coreGrad = ctx.createRadialGradient(centerScreen.x, centerScreen.y, 1, centerScreen.x, centerScreen.y, coreR * 2.6);
-      coreGrad.addColorStop(0, '#ffffff');
-      coreGrad.addColorStop(0.3, '#c084fc');
-      coreGrad.addColorStop(0.7, 'rgba(168,85,247,0.18)');
-      coreGrad.addColorStop(1, 'rgba(168,85,247,0)');
-      ctx.fillStyle = coreGrad;
+      projected.sort((a, b) => a.z - b.z);
+
+      // Draw back-half spikes (behind sphere core)
+      for (let i = 0; i < projected.length; i++) {
+        const s = projected[i];
+        if (s.z >= 0) break;
+        drawSpike(s);
+      }
+
+      // Draw luminous central sphere
+      const sphereGrad = ctx.createRadialGradient(
+        cx - coreRadius * 0.25,
+        cy - coreRadius * 0.25,
+        coreRadius * 0.08,
+        cx,
+        cy,
+        coreRadius * 1.15
+      );
+      sphereGrad.addColorStop(0, '#ffffff');
+      sphereGrad.addColorStop(0.28, `hsla(${(globalHue + 280) % 360}, 90%, 76%, 0.95)`);
+      sphereGrad.addColorStop(0.68, `hsla(${(globalHue + 200) % 360}, 85%, 52%, 0.78)`);
+      sphereGrad.addColorStop(1, `hsla(${globalHue}, 90%, 45%, 0.0)`);
+
+      ctx.fillStyle = sphereGrad;
       ctx.beginPath();
-      ctx.arc(centerScreen.x, centerScreen.y, coreR * 2.6, 0, Math.PI * 2);
+      ctx.arc(cx, cy, coreRadius * 1.15, 0, Math.PI * 2);
       ctx.fill();
 
-      // Draw Regular Edges (Threads)
-      EDGES.forEach(e => {
-        const na = nodeMap.get(e.a);
-        const nb = nodeMap.get(e.b);
-        const visA = isNodeVisible(na);
-        const visB = isNodeVisible(nb);
-        const isSelectedEdge = state.selectedId && (e.a === state.selectedId || e.b === state.selectedId);
-        if (!visA && !visB && !isSelectedEdge) return;
-
-        const pa = worldToScreen(posMap.get(e.a).x, posMap.get(e.a).y);
-        const pb = worldToScreen(posMap.get(e.b).x, posMap.get(e.b).y);
-
-        // Curved control point pulled slightly toward center
-        const mx = (pa.x + pb.x) / 2 + (centerScreen.x - (pa.x + pb.x) / 2) * 0.18;
-        const my = (pa.y + pb.y) / 2 + (centerScreen.y - (pa.y + pb.y) / 2) * 0.18;
-
-        ctx.beginPath();
-        ctx.moveTo(pa.x, pa.y);
-        ctx.quadraticCurveTo(mx, my, pb.x, pb.y);
-        if (isSelectedEdge) {
-          ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)';
-          ctx.lineWidth = 2.1;
-        } else if (state.auditorMode) {
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
-          ctx.lineWidth = 0.8;
-        } else {
-          ctx.strokeStyle = (visA && visB) ? e.color : 'rgba(148,163,184,0.08)';
-          ctx.lineWidth = 1.1;
-        }
-        ctx.stroke();
-
-        // Flowing ultraviolet/green impulse dot along selected or high-shift edges
-        if (isSelectedEdge || (state.probShift > 45 && visA && visB && !state.auditorMode)) {
-          const t = (state.time * (0.28 + state.probShift * 0.005) + (e.a.length * 0.17)) % 1;
-          const inv = 1 - t;
-          const ix = inv * inv * pa.x + 2 * inv * t * mx + t * t * pb.x;
-          const iy = inv * inv * pa.y + 2 * inv * t * my + t * t * pb.y;
-          ctx.fillStyle = isSelectedEdge ? '#e9d5ff' : '#a855f7';
-          ctx.beginPath();
-          ctx.arc(ix, iy, isSelectedEdge ? 2.8 : 1.9, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      });
-
-      // Draw Contradiction Red Threads (Auditor Mode or Selected Node)
-      CONTRADICTIONS.forEach(c => {
-        const showC = state.auditorMode || (state.selectedId && c.nodes.includes(state.selectedId));
-        if (!showC) return;
-        const pa = worldToScreen(posMap.get(c.nodes[0]).x, posMap.get(c.nodes[0]).y);
-        const pb = worldToScreen(posMap.get(c.nodes[1]).x, posMap.get(c.nodes[1]).y);
-        ctx.save();
-        ctx.beginPath();
-        ctx.setLineDash([6, 5]);
-        ctx.lineDashOffset = -state.time * 24;
-        ctx.moveTo(pa.x, pa.y);
-        ctx.lineTo(pb.x, pb.y);
-        ctx.strokeStyle = 'rgba(244, 63, 94, 0.92)';
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-        ctx.restore();
-      });
-
-      // Draw Nodes
-      NODES.forEach(n => {
-        const p = worldToScreen(posMap.get(n.id).x, posMap.get(n.id).y);
-        const meta = LAYER_META[n.layer];
-        const visible = isNodeVisible(n);
-        const isSel = state.selectedId === n.id;
-        const isHov = state.hoveredId === n.id;
-        const hasConflict = CONTRADICTIONS.some(c => c.nodes.includes(n.id));
-
-        const baseR = n.layer === 'axiom' ? 11 : (n.layer === 'lore' ? 8.5 : 9.5);
-        const r = (baseR + (isSel ? 4 : isHov ? 2.5 : 0)) * Math.max(0.7, Math.min(state.zoom, 1.35));
-
-        ctx.save();
-        ctx.globalAlpha = visible || isSel ? 1 : 0.16;
-
-        // Outer halo
-        const halo = ctx.createRadialGradient(p.x, p.y, r * 0.2, p.x, p.y, r * 2.7);
-        halo.addColorStop(0, hasConflict && state.auditorMode ? 'rgba(244,63,94,0.65)' : meta.glow);
-        halo.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r * 2.7, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Main sphere
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = '#0b1020';
-        ctx.fill();
-        ctx.lineWidth = isSel ? 2.6 : 1.8;
-        ctx.strokeStyle = hasConflict && state.auditorMode ? '#fb7185' : meta.color;
-        ctx.stroke();
-
-        // Inner bright core
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r * 0.42, 0, Math.PI * 2);
-        ctx.fillStyle = isSel ? '#ffffff' : meta.color;
-        ctx.fill();
-
-        // Label
-        if (visible || isSel || isHov) {
-          ctx.font = (isSel || isHov ? '600 ' : '500 ') + Math.max(10, Math.min(12.5, 11.5 * state.zoom + 1)) + 'px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = isSel ? '#ffffff' : '#e2e8f0';
-          ctx.fillText(n.short, p.x, p.y + r + 14);
-        }
-
-        ctx.restore();
-      });
-
-      requestAnimationFrame(draw);
-    }
-
-    // =========================================================================
-    // HIT TESTING & INTERACTIONS
-    // =========================================================================
-    function findNodeAt(sx, sy) {
-      let best = null;
-      let bestDist = 28;
-      NODES.forEach(n => {
-        const pos = getNodePos(n);
-        const p = worldToScreen(pos.x, pos.y);
-        const d = Math.hypot(p.x - sx, p.y - sy);
-        if (d < bestDist) {
-          bestDist = d;
-          best = n;
-        }
-      });
-      return best;
-    }
-
-    canvas.addEventListener('pointerdown', e => {
-      state.dragging = true;
-      state.pointerMoved = false;
-      state.dragStartX = e.clientX;
-      state.dragStartY = e.clientY;
-      state.camStartX = state.targetCamX;
-      state.camStartY = state.targetCamY;
-      canvas.setPointerCapture(e.pointerId);
-    });
-
-    canvas.addEventListener('pointermove', e => {
-      const rect = canvas.getBoundingClientRect();
-      const sx = e.clientX - rect.left;
-      const sy = e.clientY - rect.top;
-
-      if (state.dragging) {
-        const dx = e.clientX - state.dragStartX;
-        const dy = e.clientY - state.dragStartY;
-        if (Math.hypot(dx, dy) > 4) state.pointerMoved = true;
-        state.targetCamX = state.camStartX - dx / state.zoom;
-        state.targetCamY = state.camStartY - dy / state.zoom;
-      } else {
-        const hit = findNodeAt(sx, sy);
-        state.hoveredId = hit ? hit.id : null;
-        canvas.style.cursor = hit ? 'pointer' : 'grab';
+      // Draw front-half spikes (sprouting toward viewer & outward)
+      for (let i = 0; i < projected.length; i++) {
+        const s = projected[i];
+        if (s.z < 0) continue;
+        drawSpike(s);
       }
-    });
 
-    canvas.addEventListener('pointerup', e => {
-      state.dragging = false;
-      if (!state.pointerMoved) {
-        const rect = canvas.getBoundingClientRect();
-        const hit = findNodeAt(e.clientX - rect.left, e.clientY - rect.top);
-        if (hit) {
-          selectNode(hit.id);
-        } else {
-          closeInspector();
-        }
-      }
-    });
-
-    canvas.addEventListener('wheel', e => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.12 : 0.89;
-      state.targetZoom = Math.max(0.32, Math.min(2.6, state.targetZoom * factor));
-    }, { passive: false });
-
-    // =========================================================================
-    // INSPECTOR & AUDITOR PANELS
-    // =========================================================================
-    const inspectorEl = document.getElementById('inspector');
-    const auditorPanelEl = document.getElementById('auditor-panel');
-
-    function openPanel(el) {
-      el.classList.remove('translate-y-full', 'sm:translate-x-[120%]');
-      el.classList.add('translate-y-0', 'sm:translate-x-0');
+      requestAnimationFrame(render);
     }
 
-    function closePanel(el) {
-      el.classList.remove('translate-y-0', 'sm:translate-x-0');
-      el.classList.add('translate-y-full', 'sm:translate-x-[120%]');
+    function drawSpike(s) {
+      if (s.alpha <= 0.02) return;
+      const grad = ctx.createLinearGradient(s.x1, s.y1, s.x2, s.y2);
+      grad.addColorStop(0, `hsla(${s.hue}, 95%, 65%, ${(s.alpha * 0.15).toFixed(3)})`);
+      grad.addColorStop(0.55, `hsla(${(s.hue + 25) % 360}, 95%, 68%, ${(s.alpha * 0.85).toFixed(3)})`);
+      grad.addColorStop(1, `hsla(${(s.hue + 50) % 360}, 100%, 82%, ${s.alpha.toFixed(3)})`);
+
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = s.thickness * s.persp;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Glowing tip of the needle
+      ctx.fillStyle = `hsla(${(s.hue + 50) % 360}, 100%, 86%, ${(s.alpha * 0.95).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(s.x2, s.y2, s.thickness * 1.15 * s.persp, 0, Math.PI * 2);
+      ctx.fill();
     }
-
-    function selectNode(id) {
-      const n = nodeMap.get(id);
-      if (!n) return;
-      state.selectedId = id;
-      closePanel(auditorPanelEl);
-
-      // Gently focus camera on node
-      const pos = getNodePos(n);
-      const xOffset = state.width >= 640 ? 130 / state.zoom : 0;
-      state.targetCamX = pos.x + xOffset;
-      state.targetCamY = pos.y;
-      if (state.targetZoom < 0.78) state.targetZoom = 0.92;
-
-      const meta = LAYER_META[n.layer];
-      document.getElementById('insp-dot').style.background = meta.color;
-      document.getElementById('insp-dot').style.boxShadow = `0 0 8px ${meta.color}`;
-      document.getElementById('insp-layer-badge').textContent = meta.label;
-      document.getElementById('insp-status-badge').textContent = n.status;
-
-      const relatedConflicts = CONTRADICTIONS.filter(c => c.nodes.includes(n.id));
-      const linksHtml = n.links.map(lid => {
-        const target = nodeMap.get(lid);
-        if (!target) return '';
-        const tMeta = LAYER_META[target.layer];
-        return `<button data-jump="${lid}" class="text-left text-xs px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/12 border border-white/10 flex items-center gap-1.5 transition">
-          <span class="w-2 h-2 rounded-full shrink-0" style="background:${tMeta.color}"></span>
-          <span class="text-slate-200 truncate">${target.short}</span>
-        </button>`;
-      }).join('');
-
-      const conflictHtml = relatedConflicts.map(c => `
-        <div class="rounded-xl p-3 bg-rose-500/10 border border-rose-500/30 space-y-1.5">
-          <div class="text-xs font-semibold text-rose-300">⚡ Противоречие: ${c.title}</div>
-          <p class="text-xs text-slate-300">${c.problem}</p>
-          <p class="text-xs text-emerald-300/90">${c.fix}</p>
-        </div>
-      `).join('');
-
-      document.getElementById('insp-body').innerHTML = `
-        <div>
-          <h2 class="text-base font-semibold text-white leading-snug">${n.title}</h2>
-          <div class="font-mono-code text-[11px] text-slate-400 mt-0.5">источник: ${n.source}</div>
-        </div>
-
-        <blockquote class="rounded-xl p-3 bg-purple-500/10 border-l-2 border-purple-400 text-xs text-slate-100 italic leading-relaxed">
-          ${n.quote}
-        </blockquote>
-
-        <p class="text-xs text-slate-300 leading-relaxed">${n.summary}</p>
-
-        <div>
-          <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5 font-medium">Научные мосты</div>
-          <div class="flex flex-wrap gap-1.5">
-            ${n.science.map(s => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800/90 border border-slate-700 text-slate-300">${s}</span>`).join('')}
-          </div>
-        </div>
-
-        ${conflictHtml}
-
-        <div>
-          <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5 font-medium">Перекрёстные нити (${n.links.length})</div>
-          <div class="flex flex-wrap gap-1.5">${linksHtml}</div>
-        </div>
-      `;
-
-      document.querySelectorAll('#insp-body [data-jump]').forEach(btn => {
-        btn.addEventListener('click', () => selectNode(btn.getAttribute('data-jump')));
-      });
-
-      openPanel(inspectorEl);
-    }
-
-    function closeInspector() {
-      state.selectedId = null;
-      closePanel(inspectorEl);
-    }
-
-    function renderAuditorPanel() {
-      document.getElementById('auditor-body').innerHTML = CONTRADICTIONS.map((c, idx) => {
-        const na = nodeMap.get(c.nodes[0]);
-        const nb = nodeMap.get(c.nodes[1]);
-        return `
-          <div class="rounded-xl p-3 bg-white/5 border border-rose-500/25 space-y-2">
-            <div class="font-semibold text-rose-200">${idx + 1}. ${c.title}</div>
-            <p class="text-slate-300">${c.problem}</p>
-            <p class="text-emerald-300/90">${c.fix}</p>
-            <div class="flex gap-1.5 pt-1">
-              <button data-jump="${na.id}" class="px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 text-[11px] text-slate-100">→ ${na.short}</button>
-              <button data-jump="${nb.id}" class="px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 text-[11px] text-slate-100">→ ${nb.short}</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      document.querySelectorAll('#auditor-body [data-jump]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.auditorMode = false;
-          updateAuditorBtnStyle();
-          selectNode(btn.getAttribute('data-jump'));
-        });
-      });
-    }
-
-    function updateAuditorBtnStyle() {
-      const btn = document.getElementById('auditor-btn');
-      if (state.auditorMode) {
-        btn.classList.add('bg-rose-500/25', 'border-rose-400');
-      } else {
-        btn.classList.remove('bg-rose-500/25', 'border-rose-400');
-      }
-    }
-
-    // =========================================================================
-    // UI EVENT LISTENERS
-    // =========================================================================
-    document.getElementById('close-inspector').addEventListener('click', closeInspector);
-
-    document.getElementById('auditor-btn').addEventListener('click', () => {
-      state.auditorMode = !state.auditorMode;
-      updateAuditorBtnStyle();
-      if (state.auditorMode) {
-        closeInspector();
-        renderAuditorPanel();
-        openPanel(auditorPanelEl);
-        state.targetCamX = 0;
-        state.targetCamY = 0;
-        state.targetZoom = state.width < 640 ? 0.56 : 0.82;
-      } else {
-        closePanel(auditorPanelEl);
-      }
-    });
-
-    document.getElementById('close-auditor').addEventListener('click', () => {
-      state.auditorMode = false;
-      updateAuditorBtnStyle();
-      closePanel(auditorPanelEl);
-    });
-
-    document.querySelectorAll('#filter-bar [data-layer]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.activeLayer = btn.getAttribute('data-layer');
-        state.auditorMode = false;
-        updateAuditorBtnStyle();
-        closePanel(auditorPanelEl);
-
-        document.querySelectorAll('#filter-bar [data-layer]').forEach(b => {
-          b.classList.remove('active', 'bg-purple-500/25', 'border-purple-400/50', 'text-white');
-        });
-        btn.classList.add('active', 'bg-purple-500/25', 'border-purple-400/50', 'text-white');
-      });
-    });
-
-    const searchInput = document.getElementById('search-input');
-    const clearSearch = document.getElementById('clear-search');
-    searchInput.addEventListener('input', () => {
-      state.searchQuery = searchInput.value;
-      clearSearch.classList.toggle('hidden', !searchInput.value);
-    });
-    clearSearch.addEventListener('click', () => {
-      searchInput.value = '';
-      state.searchQuery = '';
-      clearSearch.classList.add('hidden');
-    });
-
-    document.getElementById('zoom-in').addEventListener('click', () => {
-      state.targetZoom = Math.min(2.6, state.targetZoom * 1.22);
-    });
-    document.getElementById('zoom-out').addEventListener('click', () => {
-      state.targetZoom = Math.max(0.32, state.targetZoom * 0.82);
-    });
-    document.getElementById('zoom-reset').addEventListener('click', () => {
-      state.targetCamX = 0;
-      state.targetCamY = 0;
-      state.targetZoom = state.width < 640 ? 0.44 : 0.66;
-    });
-
-    const toggleOrbitBtn = document.getElementById('toggle-orbit');
-    toggleOrbitBtn.addEventListener('click', () => {
-      state.orbitPaused = !state.orbitPaused;
-      toggleOrbitBtn.textContent = state.orbitPaused ? 'Вращать' : 'Пауза';
-    });
-
-    const probSlider = document.getElementById('prob-slider');
-    const probReadout = document.getElementById('prob-readout');
-    const probModeLabel = document.getElementById('prob-mode-label');
-    probSlider.addEventListener('input', () => {
-      const v = Number(probSlider.value);
-      state.probShift = v;
-      if (v === 0) {
-        probReadout.textContent = '50.00 / 50.00';
-        probModeLabel.textContent = 'Идеальный баланс';
-      } else if (v < 35) {
-        const delta = (v * 0.0001).toFixed(4);
-        probReadout.textContent = `${(50 - Number(delta)).toFixed(4)} / ${(50 + Number(delta)).toFixed(4)}`;
-        probModeLabel.textContent = 'Микросдвиг жёлоба';
-      } else if (v < 75) {
-        const delta = (v * 0.02).toFixed(2);
-        probReadout.textContent = `${(50 - Number(delta)).toFixed(2)} / ${(50 + Number(delta)).toFixed(2)}`;
-        probModeLabel.textContent = 'Натяжение нитей';
-      } else {
-        const delta = (v * 0.12).toFixed(2);
-        probReadout.textContent = `${(50 - Number(delta)).toFixed(2)} / ${(50 + Number(delta)).toFixed(2)}`;
-        probModeLabel.textContent = 'Фиолетовый прорыв У3';
-      }
-    });
 
     window.addEventListener('load', () => {
-      draw();
+      render();
     });
   </script>
 </body>

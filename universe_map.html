@@ -58,7 +58,7 @@
     <h1>THE REAWAKENING PROJECT</h1>
   </div>
   <canvas id="scene"></canvas>
-  <div class="version-footer">v.202612170145</div>
+  <div class="version-footer">v.202612170148</div>
 
   <script>
     const canvas = document.getElementById('scene');
@@ -81,15 +81,15 @@
 
     // Pure white rays emerging randomly from the center while the whole scale continuously shrinks
     const rays = [];
-    const SHRINK_FACTOR = 0.992;   // every frame all rays shrink slightly toward the center
+    const SHRINK_FACTOR = 0.991;   // every frame all rays shrink slightly toward the center
     const MIN_LEN = 0.5;           // rays shrunk below this disappear in the center
-    const SPAWN_PER_FRAME = 3;     // random white rays launched per frame
+    const SPAWN_PER_FRAME = 6;     // random white rays launched per frame
 
     function spawnRay() {
       const angle = Math.random() * Math.PI * 2;
       const maxRadius = Math.min(width, height) * 0.42;
       // Uniform random length (pure randomness experiment)
-      const len = maxRadius * (0.35 + Math.random() * 0.65);
+      const len = maxRadius * (0.90 + Math.random() * 0.10);
       rays.push({
         dx: Math.cos(angle),
         dy: Math.sin(angle),
@@ -102,7 +102,7 @@
       const scaleDecay = Math.pow(SHRINK_FACTOR, i * 3);
       const angle = Math.random() * Math.PI * 2;
       const maxRadius = Math.min(width, height) * 0.42;
-      const len = maxRadius * (0.35 + Math.random() * 0.65) * scaleDecay;
+      const len = maxRadius * (0.90 + Math.random() * 0.10) * scaleDecay;
       if (len >= MIN_LEN) {
         rays.push({ dx: Math.cos(angle), dy: Math.sin(angle), len });
       }
